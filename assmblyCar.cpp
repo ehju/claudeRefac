@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <memory>
+#include <vector>
 
 #include "assmblyCar.h"
 
@@ -65,36 +67,138 @@ void selectSteeringSystem(int answer)
         printf("MOBIS 조향장치를 선택하셨습니다.\n");
 }
 
+// docs/oop.md 1단계: 제한조건 1·2(docs/spec.md)를 규칙 클래스(전략 패턴)로 분리한다.
+// CarConfig는 부품 조합을 나타내는 값 객체이고, CompatibilityRule 각각은 규칙 하나를
+// 표현하며, RuleBook은 등록된 규칙을 순서대로 검사해 첫 위반 사유를 돌려준다.
+class CarConfig
+{
+public:
+    void setCarType(int v)         { m_carType = v; }
+    void setEngine(int v)          { m_engine = v; }
+    void setBrakeSystem(int v)     { m_brakeSystem = v; }
+    void setSteeringSystem(int v)  { m_steeringSystem = v; }
+
+    int carType() const         { return m_carType; }
+    int engine() const          { return m_engine; }
+    int brakeSystem() const     { return m_brakeSystem; }
+    int steeringSystem() const  { return m_steeringSystem; }
+
+private:
+    int m_carType = 0;
+    int m_engine = 0;
+    int m_brakeSystem = 0;
+    int m_steeringSystem = 0;
+};
+
+class CompatibilityRule
+{
+public:
+    virtual ~CompatibilityRule() = default;
+    // 위반이면 사유 문자열을, 통과면 nullptr을 반환한다.
+    virtual const char* check(const CarConfig& config) const = 0;
+};
+
+class SedanContinentalRule : public CompatibilityRule
+{
+public:
+    const char* check(const CarConfig& c) const override
+    {
+        if (c.carType() == SEDAN && c.brakeSystem() == CONTINENTAL)
+            return "Sedan에는 Continental제동장치 사용 불가";
+        return nullptr;
+    }
+};
+
+class SuvToyotaRule : public CompatibilityRule
+{
+public:
+    const char* check(const CarConfig& c) const override
+    {
+        if (c.carType() == SUV && c.engine() == TOYOTA)
+            return "SUV에는 TOYOTA엔진 사용 불가";
+        return nullptr;
+    }
+};
+
+class TruckWiaRule : public CompatibilityRule
+{
+public:
+    const char* check(const CarConfig& c) const override
+    {
+        if (c.carType() == TRUCK && c.engine() == WIA)
+            return "Truck에는 WIA엔진 사용 불가";
+        return nullptr;
+    }
+};
+
+class TruckMandoRule : public CompatibilityRule
+{
+public:
+    const char* check(const CarConfig& c) const override
+    {
+        if (c.carType() == TRUCK && c.brakeSystem() == MANDO)
+            return "Truck에는 Mando제동장치 사용 불가";
+        return nullptr;
+    }
+};
+
+class BoschPairingRule : public CompatibilityRule
+{
+public:
+    const char* check(const CarConfig& c) const override
+    {
+        if (c.brakeSystem() == BOSCH_B && c.steeringSystem() != BOSCH_S)
+            return "Bosch제동장치에는 Bosch조향장치 이외 사용 불가";
+        return nullptr;
+    }
+};
+
+// 규칙 목록을 기존 checkViolation()의 if/else 순서와 동일하게 등록·순회한다.
+// 순서가 바뀌면 여러 규칙이 동시에 위반될 때 반환되는 사유 문자열이 달라지므로
+// 반드시 이 순서를 유지해야 한다.
+class RuleBook
+{
+public:
+    RuleBook()
+    {
+        m_rules.push_back(std::make_unique<SedanContinentalRule>());
+        m_rules.push_back(std::make_unique<SuvToyotaRule>());
+        m_rules.push_back(std::make_unique<TruckWiaRule>());
+        m_rules.push_back(std::make_unique<TruckMandoRule>());
+        m_rules.push_back(std::make_unique<BoschPairingRule>());
+    }
+
+    const char* checkViolation(const CarConfig& config) const
+    {
+        for (const auto& rule : m_rules)
+        {
+            if (const char* reason = rule->check(config))
+                return reason;
+        }
+        return nullptr;
+    }
+
+private:
+    std::vector<std::unique_ptr<CompatibilityRule>> m_rules;
+};
+
 // 제한조건 1·2(docs/spec.md)를 판정하는 단일 지점.
 // 위반한 규칙이 있으면 그 사유 문자열을, 없으면 nullptr을 반환한다.
 // isValidCheck()와 testProducedCar()가 이 함수 하나만 참조하므로
 // 두 함수의 판정 결과가 어긋날 수 없다.
+// 전역 stack[]은 그대로 두고, RuleBook에 넘길 CarConfig만 임시로 채워 어댑터 역할을 한다
+// (docs/oop.md 1단계 — stack[]을 완전히 제거하는 것은 2단계 범위).
 static const char* checkViolation()
 {
-    if (stack[CarType_Q] == SEDAN && stack[brakeSystem_Q] == CONTINENTAL)
-    {
-        return "Sedan에는 Continental제동장치 사용 불가";
-    }
-    else if (stack[CarType_Q] == SUV && stack[Engine_Q] == TOYOTA)
-    {
-        return "SUV에는 TOYOTA엔진 사용 불가";
-    }
-    else if (stack[CarType_Q] == TRUCK && stack[Engine_Q] == WIA)
-    {
-        return "Truck에는 WIA엔진 사용 불가";
-    }
-    else if (stack[CarType_Q] == TRUCK && stack[brakeSystem_Q] == MANDO)
-    {
-        return "Truck에는 Mando제동장치 사용 불가";
-    }
-    else if (stack[brakeSystem_Q] == BOSCH_B && stack[SteeringSystem_Q] != BOSCH_S)
-    {
-        return "Bosch제동장치에는 Bosch조향장치 이외 사용 불가";
-    }
-    else
-    {
-        return nullptr;
-    }
+    static const RuleBook ruleBook;
+
+    CarConfig config;
+    config.setCarType(stack[CarType_Q]);
+    config.setEngine(stack[Engine_Q]);
+    config.setBrakeSystem(stack[brakeSystem_Q]);
+    config.setSteeringSystem(stack[SteeringSystem_Q]);
+
+    return ruleBook.checkViolation(config);
 }
 
 int isValidCheck()
