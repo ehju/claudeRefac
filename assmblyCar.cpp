@@ -1,14 +1,10 @@
 ﻿#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <memory>
-#include <vector>
 
 #include "assmblyCar.h"
 
 #define CLEAR_SCREEN "\033[H\033[2J"
-
-int stack[10];
 
 void delay(int ms)
 {
@@ -25,9 +21,9 @@ void delay(int ms)
     }
 }
 
-void selectCarType(int answer)
+void Car::selectCarType(int answer)
 {
-    stack[CarType_Q] = answer;
+    m_config.setCarType(answer);
     if (answer == SEDAN)
         printf("차량 타입으로 Sedan을 선택하셨습니다.\n");
     if (answer == SUV)
@@ -36,9 +32,9 @@ void selectCarType(int answer)
         printf("차량 타입으로 Truck을 선택하셨습니다.\n");
 }
 
-void selectEngine(int answer)
+void Car::selectEngine(int answer)
 {
-    stack[Engine_Q] = answer;
+    m_config.setEngine(answer);
     if (answer == GM)
         printf("GM 엔진을 선택하셨습니다.\n");
     if (answer == TOYOTA)
@@ -47,9 +43,9 @@ void selectEngine(int answer)
         printf("WIA 엔진을 선택하셨습니다.\n");
 }
 
-void selectbrakeSystem(int answer)
+void Car::selectBrakeSystem(int answer)
 {
-    stack[brakeSystem_Q] = answer;
+    m_config.setBrakeSystem(answer);
     if (answer == MANDO)
         printf("MANDO 제동장치를 선택하셨습니다.\n");
     if (answer == CONTINENTAL)
@@ -58,190 +54,51 @@ void selectbrakeSystem(int answer)
         printf("BOSCH 제동장치를 선택하셨습니다.\n");
 }
 
-void selectSteeringSystem(int answer)
+void Car::selectSteeringSystem(int answer)
 {
-    stack[SteeringSystem_Q] = answer;
+    m_config.setSteeringSystem(answer);
     if (answer == BOSCH_S)
         printf("BOSCH 조향장치를 선택하셨습니다.\n");
     if (answer == MOBIS)
         printf("MOBIS 조향장치를 선택하셨습니다.\n");
 }
 
-// docs/oop.md 1단계: 제한조건 1·2(docs/spec.md)를 규칙 클래스(전략 패턴)로 분리한다.
-// CarConfig는 부품 조합을 나타내는 값 객체이고, CompatibilityRule 각각은 규칙 하나를
-// 표현하며, RuleBook은 등록된 규칙을 순서대로 검사해 첫 위반 사유를 돌려준다.
-class CarConfig
+void Car::run() const
 {
-public:
-    void setCarType(int v)         { m_carType = v; }
-    void setEngine(int v)          { m_engine = v; }
-    void setBrakeSystem(int v)     { m_brakeSystem = v; }
-    void setSteeringSystem(int v)  { m_steeringSystem = v; }
-
-    int carType() const         { return m_carType; }
-    int engine() const          { return m_engine; }
-    int brakeSystem() const     { return m_brakeSystem; }
-    int steeringSystem() const  { return m_steeringSystem; }
-
-private:
-    int m_carType = 0;
-    int m_engine = 0;
-    int m_brakeSystem = 0;
-    int m_steeringSystem = 0;
-};
-
-class CompatibilityRule
-{
-public:
-    virtual ~CompatibilityRule() = default;
-    // 위반이면 사유 문자열을, 통과면 nullptr을 반환한다.
-    virtual const char* check(const CarConfig& config) const = 0;
-};
-
-class SedanContinentalRule : public CompatibilityRule
-{
-public:
-    const char* check(const CarConfig& c) const override
-    {
-        if (c.carType() == SEDAN && c.brakeSystem() == CONTINENTAL)
-            return "Sedan에는 Continental제동장치 사용 불가";
-        return nullptr;
-    }
-};
-
-class SuvToyotaRule : public CompatibilityRule
-{
-public:
-    const char* check(const CarConfig& c) const override
-    {
-        if (c.carType() == SUV && c.engine() == TOYOTA)
-            return "SUV에는 TOYOTA엔진 사용 불가";
-        return nullptr;
-    }
-};
-
-class TruckWiaRule : public CompatibilityRule
-{
-public:
-    const char* check(const CarConfig& c) const override
-    {
-        if (c.carType() == TRUCK && c.engine() == WIA)
-            return "Truck에는 WIA엔진 사용 불가";
-        return nullptr;
-    }
-};
-
-class TruckMandoRule : public CompatibilityRule
-{
-public:
-    const char* check(const CarConfig& c) const override
-    {
-        if (c.carType() == TRUCK && c.brakeSystem() == MANDO)
-            return "Truck에는 Mando제동장치 사용 불가";
-        return nullptr;
-    }
-};
-
-class BoschPairingRule : public CompatibilityRule
-{
-public:
-    const char* check(const CarConfig& c) const override
-    {
-        if (c.brakeSystem() == BOSCH_B && c.steeringSystem() != BOSCH_S)
-            return "Bosch제동장치에는 Bosch조향장치 이외 사용 불가";
-        return nullptr;
-    }
-};
-
-// 규칙 목록을 기존 checkViolation()의 if/else 순서와 동일하게 등록·순회한다.
-// 순서가 바뀌면 여러 규칙이 동시에 위반될 때 반환되는 사유 문자열이 달라지므로
-// 반드시 이 순서를 유지해야 한다.
-class RuleBook
-{
-public:
-    RuleBook()
-    {
-        m_rules.push_back(std::make_unique<SedanContinentalRule>());
-        m_rules.push_back(std::make_unique<SuvToyotaRule>());
-        m_rules.push_back(std::make_unique<TruckWiaRule>());
-        m_rules.push_back(std::make_unique<TruckMandoRule>());
-        m_rules.push_back(std::make_unique<BoschPairingRule>());
-    }
-
-    const char* checkViolation(const CarConfig& config) const
-    {
-        for (const auto& rule : m_rules)
-        {
-            if (const char* reason = rule->check(config))
-                return reason;
-        }
-        return nullptr;
-    }
-
-private:
-    std::vector<std::unique_ptr<CompatibilityRule>> m_rules;
-};
-
-// 제한조건 1·2(docs/spec.md)를 판정하는 단일 지점.
-// 위반한 규칙이 있으면 그 사유 문자열을, 없으면 nullptr을 반환한다.
-// isValidCheck()와 testProducedCar()가 이 함수 하나만 참조하므로
-// 두 함수의 판정 결과가 어긋날 수 없다.
-// 전역 stack[]은 그대로 두고, RuleBook에 넘길 CarConfig만 임시로 채워 어댑터 역할을 한다
-// (docs/oop.md 1단계 — stack[]을 완전히 제거하는 것은 2단계 범위).
-static const char* checkViolation()
-{
-    static const RuleBook ruleBook;
-
-    CarConfig config;
-    config.setCarType(stack[CarType_Q]);
-    config.setEngine(stack[Engine_Q]);
-    config.setBrakeSystem(stack[brakeSystem_Q]);
-    config.setSteeringSystem(stack[SteeringSystem_Q]);
-
-    return ruleBook.checkViolation(config);
-}
-
-int isValidCheck()
-{
-    return checkViolation() == nullptr;
-}
-
-void runProducedCar()
-{
-    if (isValidCheck() == false)
+    if (isValid() == false)
     {
         printf("자동차가 동작되지 않습니다\n");
     }
     else
     {
-        if (stack[Engine_Q] == BROKEN_ENGINE)
+        if (m_config.engine() == BROKEN_ENGINE)
         {
             printf("엔진이 고장나있습니다.\n");
             printf("자동차가 움직이지 않습니다.\n");
         }
         else
         {
-            if (stack[CarType_Q] == SEDAN)
+            if (m_config.carType() == SEDAN)
                 printf("Car Type : Sedan\n");
-            if (stack[CarType_Q] == SUV)
+            if (m_config.carType() == SUV)
                 printf("Car Type : SUV\n");
-            if (stack[CarType_Q] == TRUCK)
+            if (m_config.carType() == TRUCK)
                 printf("Car Type : Truck\n");
-            if (stack[Engine_Q] == GM)
+            if (m_config.engine() == GM)
                 printf("Engine : GM\n");
-            if (stack[Engine_Q] == TOYOTA)
+            if (m_config.engine() == TOYOTA)
                 printf("Engine : TOYOTA\n");
-            if (stack[Engine_Q] == WIA)
+            if (m_config.engine() == WIA)
                 printf("Engine : WIA\n");
-            if (stack[brakeSystem_Q] == MANDO)
+            if (m_config.brakeSystem() == MANDO)
                 printf("Brake System : Mando\n");
-            if (stack[brakeSystem_Q] == CONTINENTAL)
+            if (m_config.brakeSystem() == CONTINENTAL)
                 printf("Brake System : Continental\n");
-            if (stack[brakeSystem_Q] == BOSCH_B)
+            if (m_config.brakeSystem() == BOSCH_B)
                 printf("Brake System : Bosch\n");
-            if (stack[SteeringSystem_Q] == BOSCH_S)
+            if (m_config.steeringSystem() == BOSCH_S)
                 printf("SteeringSystem : Bosch\n");
-            if (stack[SteeringSystem_Q] == MOBIS)
+            if (m_config.steeringSystem() == MOBIS)
                 printf("SteeringSystem : Mobis\n");
 
             printf("자동차가 동작됩니다.\n");
@@ -249,9 +106,9 @@ void runProducedCar()
     }
 }
 
-void testProducedCar()
+void Car::test() const
 {
-    const char* reason = checkViolation();
+    const char* reason = m_ruleBook.checkViolation(m_config);
     if (reason != nullptr)
     {
         printf("자동차 부품 조합 테스트 결과 : FAIL\n");
@@ -408,6 +265,7 @@ int main()
 {
     char buf[100];
     int step = CarType_Q;
+    Car car;
 
     while (1)
     {
@@ -455,38 +313,38 @@ int main()
 
         if (step == CarType_Q)
         {
-            selectCarType(answer);
+            car.selectCarType(answer);
             delay(800);
             step = Engine_Q;
         }
         else if (step == Engine_Q)
         {
-            selectEngine(answer);
+            car.selectEngine(answer);
             delay(800);
             step = brakeSystem_Q;
         }
         else if (step == brakeSystem_Q)
         {
-            selectbrakeSystem(answer);
+            car.selectBrakeSystem(answer);
             delay(800);
             step = SteeringSystem_Q;
         }
         else if (step == SteeringSystem_Q)
         {
-            selectSteeringSystem(answer);
+            car.selectSteeringSystem(answer);
             delay(800);
             step = Run_Test;
         }
         else if (step == Run_Test && answer == RUN_CAR)
         {
-            runProducedCar();
+            car.run();
             delay(2000);
         }
         else if (step == Run_Test && answer == TEST_CAR)
         {
             printf("Test...\n");
             delay(1500);
-            testProducedCar();
+            car.test();
             delay(2000);
         }
     }

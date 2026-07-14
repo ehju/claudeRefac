@@ -6,103 +6,100 @@
 class AssemblyCarTest : public ::testing::Test
 {
 protected:
-    void SetUp() override
-    {
-        memset(stack, 0, sizeof(stack));
-    }
+    Car car;
 };
 
 TEST_F(AssemblyCarTest, SelectCarType_StoresAnswerInStack)
 {
-    selectCarType(SEDAN);
-    EXPECT_EQ(stack[CarType_Q], SEDAN);
+    car.selectCarType(SEDAN);
+    EXPECT_EQ(car.carType(), SEDAN);
 }
 
 TEST_F(AssemblyCarTest, SelectEngine_StoresAnswerInStack)
 {
-    selectEngine(TOYOTA);
-    EXPECT_EQ(stack[Engine_Q], TOYOTA);
+    car.selectEngine(TOYOTA);
+    EXPECT_EQ(car.engine(), TOYOTA);
 }
 
 TEST_F(AssemblyCarTest, SelectBrakeSystem_StoresAnswerInStack)
 {
-    selectbrakeSystem(MANDO);
-    EXPECT_EQ(stack[brakeSystem_Q], MANDO);
+    car.selectBrakeSystem(MANDO);
+    EXPECT_EQ(car.brakeSystem(), MANDO);
 }
 
 TEST_F(AssemblyCarTest, SelectSteeringSystem_StoresAnswerInStack)
 {
-    selectSteeringSystem(BOSCH_S);
-    EXPECT_EQ(stack[SteeringSystem_Q], BOSCH_S);
+    car.selectSteeringSystem(BOSCH_S);
+    EXPECT_EQ(car.steeringSystem(), BOSCH_S);
 }
 
 TEST_F(AssemblyCarTest, IsValidCheck_ValidCombination_ReturnsTrue)
 {
-    stack[CarType_Q] = SEDAN;
-    stack[Engine_Q] = GM;
-    stack[brakeSystem_Q] = MANDO;
-    stack[SteeringSystem_Q] = BOSCH_S;
+    car.selectCarType(SEDAN);
+    car.selectEngine(GM);
+    car.selectBrakeSystem(MANDO);
+    car.selectSteeringSystem(BOSCH_S);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(AssemblyCarTest, IsValidCheck_SedanWithContinentalBrake_ReturnsFalse)
 {
-    stack[CarType_Q] = SEDAN;
-    stack[brakeSystem_Q] = CONTINENTAL;
+    car.selectCarType(SEDAN);
+    car.selectBrakeSystem(CONTINENTAL);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(AssemblyCarTest, IsValidCheck_SuvWithToyotaEngine_ReturnsFalse)
 {
-    stack[CarType_Q] = SUV;
-    stack[Engine_Q] = TOYOTA;
+    car.selectCarType(SUV);
+    car.selectEngine(TOYOTA);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(AssemblyCarTest, IsValidCheck_TruckWithWiaEngine_ReturnsFalse)
 {
-    stack[CarType_Q] = TRUCK;
-    stack[Engine_Q] = WIA;
+    car.selectCarType(TRUCK);
+    car.selectEngine(WIA);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(AssemblyCarTest, IsValidCheck_TruckWithMandoBrake_ReturnsFalse)
 {
-    stack[CarType_Q] = TRUCK;
-    stack[brakeSystem_Q] = MANDO;
+    car.selectCarType(TRUCK);
+    car.selectBrakeSystem(MANDO);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(AssemblyCarTest, IsValidCheck_BoschBrakeWithNonBoschSteering_ReturnsFalse)
 {
-    stack[brakeSystem_Q] = BOSCH_B;
-    stack[SteeringSystem_Q] = MOBIS;
+    car.selectBrakeSystem(BOSCH_B);
+    car.selectSteeringSystem(MOBIS);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(AssemblyCarTest, IsValidCheck_BoschBrakeWithBoschSteering_ReturnsTrue)
 {
-    stack[CarType_Q] = SUV;
-    stack[Engine_Q] = GM;
-    stack[brakeSystem_Q] = BOSCH_B;
-    stack[SteeringSystem_Q] = BOSCH_S;
+    car.selectCarType(SUV);
+    car.selectEngine(GM);
+    car.selectBrakeSystem(BOSCH_B);
+    car.selectSteeringSystem(BOSCH_S);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(AssemblyCarTest, TestProducedCar_InvalidCombination_PrintsFail)
 {
-    stack[CarType_Q] = SEDAN;
-    stack[brakeSystem_Q] = CONTINENTAL;
+    car.selectCarType(SEDAN);
+    car.selectBrakeSystem(CONTINENTAL);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("FAIL"));
@@ -110,13 +107,13 @@ TEST_F(AssemblyCarTest, TestProducedCar_InvalidCombination_PrintsFail)
 
 TEST_F(AssemblyCarTest, TestProducedCar_ValidCombination_PrintsPass)
 {
-    stack[CarType_Q] = SEDAN;
-    stack[Engine_Q] = GM;
-    stack[brakeSystem_Q] = MANDO;
-    stack[SteeringSystem_Q] = BOSCH_S;
+    car.selectCarType(SEDAN);
+    car.selectEngine(GM);
+    car.selectBrakeSystem(MANDO);
+    car.selectSteeringSystem(BOSCH_S);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("PASS"));
@@ -130,51 +127,52 @@ class Constraint1Test : public ::testing::Test
 protected:
     void SetUp() override
     {
-        memset(stack, 0, sizeof(stack));
-        stack[CarType_Q] = SUV;
-        stack[Engine_Q] = GM;
+        car.selectCarType(SUV);
+        car.selectEngine(GM);
     }
+
+    Car car;
 };
 
 TEST_F(Constraint1Test, BoschBrakeWithBoschSteering_IsValid)
 {
-    stack[brakeSystem_Q] = BOSCH_B;
-    stack[SteeringSystem_Q] = BOSCH_S;
+    car.selectBrakeSystem(BOSCH_B);
+    car.selectSteeringSystem(BOSCH_S);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(Constraint1Test, BoschBrakeWithMobisSteering_IsInvalid)
 {
-    stack[brakeSystem_Q] = BOSCH_B;
-    stack[SteeringSystem_Q] = MOBIS;
+    car.selectBrakeSystem(BOSCH_B);
+    car.selectSteeringSystem(MOBIS);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(Constraint1Test, MandoBrakeWithMobisSteering_IsValid)
 {
-    stack[brakeSystem_Q] = MANDO;
-    stack[SteeringSystem_Q] = MOBIS;
+    car.selectBrakeSystem(MANDO);
+    car.selectSteeringSystem(MOBIS);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(Constraint1Test, ContinentalBrakeWithMobisSteering_IsValid)
 {
-    stack[brakeSystem_Q] = CONTINENTAL;
-    stack[SteeringSystem_Q] = MOBIS;
+    car.selectBrakeSystem(CONTINENTAL);
+    car.selectSteeringSystem(MOBIS);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(Constraint1Test, TestProducedCar_BoschBrakeWithMobisSteering_PrintsFailWithReason)
 {
-    stack[brakeSystem_Q] = BOSCH_B;
-    stack[SteeringSystem_Q] = MOBIS;
+    car.selectBrakeSystem(BOSCH_B);
+    car.selectSteeringSystem(MOBIS);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("FAIL"));
@@ -183,11 +181,11 @@ TEST_F(Constraint1Test, TestProducedCar_BoschBrakeWithMobisSteering_PrintsFailWi
 
 TEST_F(Constraint1Test, TestProducedCar_BoschBrakeWithBoschSteering_PrintsPass)
 {
-    stack[brakeSystem_Q] = BOSCH_B;
-    stack[SteeringSystem_Q] = BOSCH_S;
+    car.selectBrakeSystem(BOSCH_B);
+    car.selectSteeringSystem(BOSCH_S);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("PASS"));
@@ -205,84 +203,85 @@ class Constraint2Test : public ::testing::Test
 protected:
     void SetUp() override
     {
-        memset(stack, 0, sizeof(stack));
-        stack[Engine_Q] = GM;
-        stack[brakeSystem_Q] = MANDO;
-        stack[SteeringSystem_Q] = BOSCH_S;
+        car.selectEngine(GM);
+        car.selectBrakeSystem(MANDO);
+        car.selectSteeringSystem(BOSCH_S);
     }
+
+    Car car;
 };
 
 TEST_F(Constraint2Test, SedanWithContinentalBrake_IsInvalid)
 {
-    stack[CarType_Q] = SEDAN;
-    stack[brakeSystem_Q] = CONTINENTAL;
+    car.selectCarType(SEDAN);
+    car.selectBrakeSystem(CONTINENTAL);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(Constraint2Test, ContinentalBrakeOnNonSedan_IsValid)
 {
-    stack[CarType_Q] = SUV;
-    stack[brakeSystem_Q] = CONTINENTAL;
+    car.selectCarType(SUV);
+    car.selectBrakeSystem(CONTINENTAL);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(Constraint2Test, SuvWithToyotaEngine_IsInvalid)
 {
-    stack[CarType_Q] = SUV;
-    stack[Engine_Q] = TOYOTA;
+    car.selectCarType(SUV);
+    car.selectEngine(TOYOTA);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(Constraint2Test, ToyotaEngineOnNonSuv_IsValid)
 {
-    stack[CarType_Q] = SEDAN;
-    stack[Engine_Q] = TOYOTA;
+    car.selectCarType(SEDAN);
+    car.selectEngine(TOYOTA);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(Constraint2Test, TruckWithWiaEngine_IsInvalid)
 {
-    stack[CarType_Q] = TRUCK;
-    stack[Engine_Q] = WIA;
+    car.selectCarType(TRUCK);
+    car.selectEngine(WIA);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(Constraint2Test, WiaEngineOnNonTruck_IsValid)
 {
-    stack[CarType_Q] = SUV;
-    stack[Engine_Q] = WIA;
+    car.selectCarType(SUV);
+    car.selectEngine(WIA);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(Constraint2Test, TruckWithMandoBrake_IsInvalid)
 {
-    stack[CarType_Q] = TRUCK;
-    stack[brakeSystem_Q] = MANDO;
+    car.selectCarType(TRUCK);
+    car.selectBrakeSystem(MANDO);
 
-    EXPECT_FALSE(isValidCheck());
+    EXPECT_FALSE(car.isValid());
 }
 
 TEST_F(Constraint2Test, MandoBrakeOnNonTruck_IsValid)
 {
-    stack[CarType_Q] = SUV;
-    stack[brakeSystem_Q] = MANDO;
+    car.selectCarType(SUV);
+    car.selectBrakeSystem(MANDO);
 
-    EXPECT_TRUE(isValidCheck());
+    EXPECT_TRUE(car.isValid());
 }
 
 TEST_F(Constraint2Test, TestProducedCar_SedanWithContinentalBrake_PrintsFailWithReason)
 {
-    stack[CarType_Q] = SEDAN;
-    stack[brakeSystem_Q] = CONTINENTAL;
+    car.selectCarType(SEDAN);
+    car.selectBrakeSystem(CONTINENTAL);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("FAIL"));
@@ -291,11 +290,11 @@ TEST_F(Constraint2Test, TestProducedCar_SedanWithContinentalBrake_PrintsFailWith
 
 TEST_F(Constraint2Test, TestProducedCar_SuvWithToyotaEngine_PrintsFailWithReason)
 {
-    stack[CarType_Q] = SUV;
-    stack[Engine_Q] = TOYOTA;
+    car.selectCarType(SUV);
+    car.selectEngine(TOYOTA);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("FAIL"));
@@ -304,11 +303,11 @@ TEST_F(Constraint2Test, TestProducedCar_SuvWithToyotaEngine_PrintsFailWithReason
 
 TEST_F(Constraint2Test, TestProducedCar_TruckWithWiaEngine_PrintsFailWithReason)
 {
-    stack[CarType_Q] = TRUCK;
-    stack[Engine_Q] = WIA;
+    car.selectCarType(TRUCK);
+    car.selectEngine(WIA);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("FAIL"));
@@ -317,11 +316,11 @@ TEST_F(Constraint2Test, TestProducedCar_TruckWithWiaEngine_PrintsFailWithReason)
 
 TEST_F(Constraint2Test, TestProducedCar_TruckWithMandoBrake_PrintsFailWithReason)
 {
-    stack[CarType_Q] = TRUCK;
-    stack[brakeSystem_Q] = MANDO;
+    car.selectCarType(TRUCK);
+    car.selectBrakeSystem(MANDO);
 
     testing::internal::CaptureStdout();
-    testProducedCar();
+    car.test();
     std::string output = testing::internal::GetCapturedStdout();
 
     EXPECT_THAT(output, testing::HasSubstr("FAIL"));
