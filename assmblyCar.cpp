@@ -65,33 +65,41 @@ void selectSteeringSystem(int answer)
         printf("MOBIS 조향장치를 선택하셨습니다.\n");
 }
 
-int isValidCheck()
+// 제한조건 1·2(docs/spec.md)를 판정하는 단일 지점.
+// 위반한 규칙이 있으면 그 사유 문자열을, 없으면 nullptr을 반환한다.
+// isValidCheck()와 testProducedCar()가 이 함수 하나만 참조하므로
+// 두 함수의 판정 결과가 어긋날 수 없다.
+static const char* checkViolation()
 {
     if (stack[CarType_Q] == SEDAN && stack[brakeSystem_Q] == CONTINENTAL)
     {
-        return false;
+        return "Sedan에는 Continental제동장치 사용 불가";
     }
     else if (stack[CarType_Q] == SUV && stack[Engine_Q] == TOYOTA)
     {
-        return false;
+        return "SUV에는 TOYOTA엔진 사용 불가";
     }
     else if (stack[CarType_Q] == TRUCK && stack[Engine_Q] == WIA)
     {
-        return false;
+        return "Truck에는 WIA엔진 사용 불가";
     }
     else if (stack[CarType_Q] == TRUCK && stack[brakeSystem_Q] == MANDO)
     {
-        return false;
+        return "Truck에는 Mando제동장치 사용 불가";
     }
     else if (stack[brakeSystem_Q] == BOSCH_B && stack[SteeringSystem_Q] != BOSCH_S)
     {
-        return false;
+        return "Bosch제동장치에는 Bosch조향장치 이외 사용 불가";
     }
     else
     {
-        return true;
+        return nullptr;
     }
-    return true;
+}
+
+int isValidCheck()
+{
+    return checkViolation() == nullptr;
 }
 
 void runProducedCar()
@@ -139,30 +147,11 @@ void runProducedCar()
 
 void testProducedCar()
 {
-    if (stack[CarType_Q] == SEDAN && stack[brakeSystem_Q] == CONTINENTAL)
+    const char* reason = checkViolation();
+    if (reason != nullptr)
     {
         printf("자동차 부품 조합 테스트 결과 : FAIL\n");
-        printf("Sedan에는 Continental제동장치 사용 불가\n");
-    }
-    else if (stack[CarType_Q] == SUV && stack[Engine_Q] == TOYOTA)
-    {
-        printf("자동차 부품 조합 테스트 결과 : FAIL\n");
-        printf("SUV에는 TOYOTA엔진 사용 불가\n");
-    }
-    else if (stack[CarType_Q] == TRUCK && stack[Engine_Q] == WIA)
-    {
-        printf("자동차 부품 조합 테스트 결과 : FAIL\n");
-        printf("Truck에는 WIA엔진 사용 불가\n");
-    }
-    else if (stack[CarType_Q] == TRUCK && stack[brakeSystem_Q] == MANDO)
-    {
-        printf("자동차 부품 조합 테스트 결과 : FAIL\n");
-        printf("Truck에는 Mando제동장치 사용 불가\n");
-    }
-    else if (stack[brakeSystem_Q] == BOSCH_B && stack[SteeringSystem_Q] != BOSCH_S)
-    {
-        printf("자동차 부품 조합 테스트 결과 : FAIL\n");
-        printf("Bosch제동장치에는 Bosch조향장치 이외 사용 불가\n");
+        printf("%s\n", reason);
     }
     else
     {
