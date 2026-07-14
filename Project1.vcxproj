@@ -140,6 +140,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="assmblyCar.cpp" />
+    <ClCompile Include="Car.cpp" />
+    <ClCompile Include="ConsoleView.cpp" />
+    <ClCompile Include="InputReader.cpp" />
+    <ClCompile Include="AssemblyWizard.cpp" />
     <ClCompile Include="assemblyCar_Test.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
@@ -147,6 +151,13 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="assmblyCar.h" />
+    <ClInclude Include="Enums.h" />
+    <ClInclude Include="CarConfig.h" />
+    <ClInclude Include="CompatibilityRule.h" />
+    <ClInclude Include="Car.h" />
+    <ClInclude Include="ConsoleView.h" />
+    <ClInclude Include="InputReader.h" />
+    <ClInclude Include="AssemblyWizard.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
