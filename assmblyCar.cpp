@@ -141,98 +141,6 @@ enum RunTestAction
     TEST_CAR = 2
 };
 
-static void printStepPrompt(int step)
-{
-    if (step == CarType_Q)
-    {
-        printf(CLEAR_SCREEN);
-
-        printf("        ______________\n");
-        printf("       /|            | \n");
-        printf("  ____/_|_____________|____\n");
-        printf(" |                      O  |\n");
-        printf(" '-(@)----------------(@)--'\n");
-        printf("===============================\n");
-        printf("어떤 차량 타입을 선택할까요?\n");
-        printf("1. Sedan\n");
-        printf("2. SUV\n");
-        printf("3. Truck\n");
-    }
-    else if (step == Engine_Q)
-    {
-        printf(CLEAR_SCREEN);
-        printf("어떤 엔진을 탑재할까요?\n");
-        printf("0. 뒤로가기\n");
-        printf("1. GM\n");
-        printf("2. TOYOTA\n");
-        printf("3. WIA\n");
-        printf("4. 고장난 엔진\n");
-    }
-    else if (step == brakeSystem_Q)
-    {
-        printf(CLEAR_SCREEN);
-        printf("어떤 제동장치를 선택할까요?\n");
-        printf("0. 뒤로가기\n");
-        printf("1. MANDO\n");
-        printf("2. CONTINENTAL\n");
-        printf("3. BOSCH\n");
-    }
-    else if (step == SteeringSystem_Q)
-    {
-        printf(CLEAR_SCREEN);
-        printf("어떤 조향장치를 선택할까요?\n");
-        printf("0. 뒤로가기\n");
-        printf("1. BOSCH\n");
-        printf("2. MOBIS\n");
-    }
-    else if (step == Run_Test)
-    {
-        printf(CLEAR_SCREEN);
-        printf("멋진 차량이 완성되었습니다.\n");
-        printf("어떤 동작을 할까요?\n");
-        printf("0. 처음 화면으로 돌아가기\n");
-        printf("1. RUN\n");
-        printf("2. Test\n");
-    }
-}
-
-enum class InputResult
-{
-    Exit,
-    NotANumber,
-    Ok
-};
-
-// stdin에서 한 줄을 읽어 숫자로 파싱한다. 출력은 하지 않는 순수 파싱 함수이며,
-// 결과에 따른 메시지 출력은 호출자(main)가 담당한다.
-static InputResult readAnswer(char* buf, size_t bufSize, int* answerOut)
-{
-    fgets(buf, (int)bufSize, stdin);
-
-    // 엔터 개행문자 제거
-    char* context = nullptr;
-    strtok_s(buf, "\r", &context);
-    strtok_s(buf, "\n", &context);
-
-    if (!strcmp(buf, "exit"))
-    {
-        return InputResult::Exit;
-    }
-
-    // 숫자로 된 대답인지 확인
-    char* checkNumber;
-    int answer = strtol(buf, &checkNumber, 10); // 문자열을 10진수로 변환
-
-    // 입력받은 문자가 숫자가 아니라면
-    if (*checkNumber != '\0')
-    {
-        return InputResult::NotANumber;
-    }
-
-    *answerOut = answer;
-    return InputResult::Ok;
-}
-
 struct StepRange
 {
     int step;
@@ -249,105 +157,225 @@ static const StepRange STEP_RANGES[] = {
     { Run_Test,         GO_BACK, TEST_CAR,      "ERROR :: Run 또는 Test 중 하나를 선택 필요" },
 };
 
-static bool isAnswerInRange(int step, int answer, const char** errorMessageOut)
+// docs/oop.md 3단계: 화면 출력 전담. 상태가 없으므로 어떤 단계든 그대로 재사용 가능하다.
+class ConsoleView
 {
-    for (const StepRange& range : STEP_RANGES)
+public:
+    void printStepPrompt(int step) const
     {
-        if (range.step != step)
-            continue;
-        *errorMessageOut = range.errorMessage;
-        return answer >= range.min && answer <= range.max;
-    }
-    return true;
-}
-
-int main()
-{
-    char buf[100];
-    int step = CarType_Q;
-    Car car;
-
-    while (1)
-    {
-        printStepPrompt(step);
-        printf("===============================\n");
-
-        printf("INPUT > ");
-        int answer = 0;
-        InputResult result = readAnswer(buf, sizeof(buf), &answer);
-
-        if (result == InputResult::Exit)
-        {
-            printf("바이바이\n");
-            break;
-        }
-
-        if (result == InputResult::NotANumber)
-        {
-            printf("ERROR :: 숫자만 입력 가능\n");
-            delay(800);
-            continue;
-        }
-
-        const char* rangeError = nullptr;
-        if (!isAnswerInRange(step, answer, &rangeError))
-        {
-            printf("%s\n", rangeError);
-            delay(800);
-            continue;
-        }
-
-        // 처음으로 돌아가기
-        if (answer == GO_BACK && step == Run_Test)
-        {
-            step = CarType_Q;
-            continue;
-        }
-
-        // 이전으로 돌아가기
-        if (answer == GO_BACK && step >= 1)
-        {
-            step -= 1;
-            continue;
-        }
-
         if (step == CarType_Q)
         {
-            car.selectCarType(answer);
-            delay(800);
-            step = Engine_Q;
+            printf(CLEAR_SCREEN);
+
+            printf("        ______________\n");
+            printf("       /|            | \n");
+            printf("  ____/_|_____________|____\n");
+            printf(" |                      O  |\n");
+            printf(" '-(@)----------------(@)--'\n");
+            printf("===============================\n");
+            printf("어떤 차량 타입을 선택할까요?\n");
+            printf("1. Sedan\n");
+            printf("2. SUV\n");
+            printf("3. Truck\n");
         }
         else if (step == Engine_Q)
         {
-            car.selectEngine(answer);
-            delay(800);
-            step = brakeSystem_Q;
+            printf(CLEAR_SCREEN);
+            printf("어떤 엔진을 탑재할까요?\n");
+            printf("0. 뒤로가기\n");
+            printf("1. GM\n");
+            printf("2. TOYOTA\n");
+            printf("3. WIA\n");
+            printf("4. 고장난 엔진\n");
         }
         else if (step == brakeSystem_Q)
         {
-            car.selectBrakeSystem(answer);
-            delay(800);
-            step = SteeringSystem_Q;
+            printf(CLEAR_SCREEN);
+            printf("어떤 제동장치를 선택할까요?\n");
+            printf("0. 뒤로가기\n");
+            printf("1. MANDO\n");
+            printf("2. CONTINENTAL\n");
+            printf("3. BOSCH\n");
         }
         else if (step == SteeringSystem_Q)
         {
-            car.selectSteeringSystem(answer);
-            delay(800);
-            step = Run_Test;
+            printf(CLEAR_SCREEN);
+            printf("어떤 조향장치를 선택할까요?\n");
+            printf("0. 뒤로가기\n");
+            printf("1. BOSCH\n");
+            printf("2. MOBIS\n");
         }
-        else if (step == Run_Test && answer == RUN_CAR)
+        else if (step == Run_Test)
         {
-            car.run();
-            delay(2000);
-        }
-        else if (step == Run_Test && answer == TEST_CAR)
-        {
-            printf("Test...\n");
-            delay(1500);
-            car.test();
-            delay(2000);
+            printf(CLEAR_SCREEN);
+            printf("멋진 차량이 완성되었습니다.\n");
+            printf("어떤 동작을 할까요?\n");
+            printf("0. 처음 화면으로 돌아가기\n");
+            printf("1. RUN\n");
+            printf("2. Test\n");
         }
     }
+};
+
+// docs/oop.md 3단계: 입력 읽기/파싱/범위 검증 전담.
+class InputReader
+{
+public:
+    enum class Result
+    {
+        Exit,
+        NotANumber,
+        Ok
+    };
+
+    // stdin에서 한 줄을 읽어 숫자로 파싱한다. 출력은 하지 않는 순수 파싱 함수이며,
+    // 결과에 따른 메시지 출력은 호출자(AssemblyWizard)가 담당한다.
+    Result readAnswer(char* buf, size_t bufSize, int* answerOut) const
+    {
+        fgets(buf, (int)bufSize, stdin);
+
+        // 엔터 개행문자 제거
+        char* context = nullptr;
+        strtok_s(buf, "\r", &context);
+        strtok_s(buf, "\n", &context);
+
+        if (!strcmp(buf, "exit"))
+        {
+            return Result::Exit;
+        }
+
+        // 숫자로 된 대답인지 확인
+        char* checkNumber;
+        int answer = strtol(buf, &checkNumber, 10); // 문자열을 10진수로 변환
+
+        // 입력받은 문자가 숫자가 아니라면
+        if (*checkNumber != '\0')
+        {
+            return Result::NotANumber;
+        }
+
+        *answerOut = answer;
+        return Result::Ok;
+    }
+
+    bool isAnswerInRange(int step, int answer, const char** errorMessageOut) const
+    {
+        for (const StepRange& range : STEP_RANGES)
+        {
+            if (range.step != step)
+                continue;
+            *errorMessageOut = range.errorMessage;
+            return answer >= range.min && answer <= range.max;
+        }
+        return true;
+    }
+};
+
+// docs/oop.md 4단계: 화면 출력/입력 읽기/범위 검증/뒤로가기·재시작/상태 전이를
+// 담당하는 상태 머신. main()의 while(1) 루프를 대체한다.
+class AssemblyWizard
+{
+public:
+    int run()
+    {
+        char buf[100];
+
+        while (1)
+        {
+            m_view.printStepPrompt(m_step);
+            printf("===============================\n");
+
+            printf("INPUT > ");
+            int answer = 0;
+            InputReader::Result result = m_input.readAnswer(buf, sizeof(buf), &answer);
+
+            if (result == InputReader::Result::Exit)
+            {
+                printf("바이바이\n");
+                break;
+            }
+
+            if (result == InputReader::Result::NotANumber)
+            {
+                printf("ERROR :: 숫자만 입력 가능\n");
+                delay(800);
+                continue;
+            }
+
+            const char* rangeError = nullptr;
+            if (!m_input.isAnswerInRange(m_step, answer, &rangeError))
+            {
+                printf("%s\n", rangeError);
+                delay(800);
+                continue;
+            }
+
+            // 처음으로 돌아가기
+            if (answer == GO_BACK && m_step == Run_Test)
+            {
+                m_step = CarType_Q;
+                continue;
+            }
+
+            // 이전으로 돌아가기
+            if (answer == GO_BACK && m_step >= 1)
+            {
+                m_step -= 1;
+                continue;
+            }
+
+            if (m_step == CarType_Q)
+            {
+                m_car.selectCarType(answer);
+                delay(800);
+                m_step = Engine_Q;
+            }
+            else if (m_step == Engine_Q)
+            {
+                m_car.selectEngine(answer);
+                delay(800);
+                m_step = brakeSystem_Q;
+            }
+            else if (m_step == brakeSystem_Q)
+            {
+                m_car.selectBrakeSystem(answer);
+                delay(800);
+                m_step = SteeringSystem_Q;
+            }
+            else if (m_step == SteeringSystem_Q)
+            {
+                m_car.selectSteeringSystem(answer);
+                delay(800);
+                m_step = Run_Test;
+            }
+            else if (m_step == Run_Test && answer == RUN_CAR)
+            {
+                m_car.run();
+                delay(2000);
+            }
+            else if (m_step == Run_Test && answer == TEST_CAR)
+            {
+                printf("Test...\n");
+                delay(1500);
+                m_car.test();
+                delay(2000);
+            }
+        }
+
+        return 0;
+    }
+
+private:
+    Car m_car;
+    ConsoleView m_view;
+    InputReader m_input;
+    int m_step = CarType_Q;
+};
+
+int main()
+{
+    AssemblyWizard wizard;
+    return wizard.run();
 }
 
 #endif
