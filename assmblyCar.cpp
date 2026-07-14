@@ -171,6 +171,15 @@ int main()
 
 #else
 
+// Run_Test 단계에서 쓰이는 선택지("0. 처음 화면으로 돌아가기", "1. RUN", "2. Test")와
+// 그 외 단계의 "0. 뒤로가기" 선택지에 공통으로 쓰이는 이름 있는 값.
+enum RunTestAction
+{
+    GO_BACK = 0,
+    RUN_CAR = 1,
+    TEST_CAR = 2
+};
+
 static void printStepPrompt(int step)
 {
     if (step == CarType_Q)
@@ -272,11 +281,11 @@ struct StepRange
 };
 
 static const StepRange STEP_RANGES[] = {
-    { CarType_Q,        SEDAN, TRUCK,         "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능" },
-    { Engine_Q,         0,     BROKEN_ENGINE, "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능" },
-    { brakeSystem_Q,    0,     BOSCH_B,       "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능" },
-    { SteeringSystem_Q, 0,     MOBIS,         "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능" },
-    { Run_Test,         0,     2,             "ERROR :: Run 또는 Test 중 하나를 선택 필요" },
+    { CarType_Q,        SEDAN,   TRUCK,         "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능" },
+    { Engine_Q,         GO_BACK, BROKEN_ENGINE, "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능" },
+    { brakeSystem_Q,    GO_BACK, BOSCH_B,       "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능" },
+    { SteeringSystem_Q, GO_BACK, MOBIS,         "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능" },
+    { Run_Test,         GO_BACK, TEST_CAR,      "ERROR :: Run 또는 Test 중 하나를 선택 필요" },
 };
 
 static bool isAnswerInRange(int step, int answer, const char** errorMessageOut)
@@ -327,14 +336,14 @@ int main()
         }
 
         // 처음으로 돌아가기
-        if (answer == 0 && step == Run_Test)
+        if (answer == GO_BACK && step == Run_Test)
         {
             step = CarType_Q;
             continue;
         }
 
         // 이전으로 돌아가기
-        if (answer == 0 && step >= 1)
+        if (answer == GO_BACK && step >= 1)
         {
             step -= 1;
             continue;
@@ -364,12 +373,12 @@ int main()
             delay(800);
             step = Run_Test;
         }
-        else if (step == Run_Test && answer == 1)
+        else if (step == Run_Test && answer == RUN_CAR)
         {
             runProducedCar();
             delay(2000);
         }
-        else if (step == Run_Test && answer == 2)
+        else if (step == Run_Test && answer == TEST_CAR)
         {
             printf("Test...\n");
             delay(1500);
