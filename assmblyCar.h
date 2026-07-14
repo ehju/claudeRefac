@@ -22,7 +22,8 @@ enum Engine
 {
     GM = 1,
     TOYOTA,
-    WIA
+    WIA,
+    BROKEN_ENGINE
 };
 
 enum brakeSystem
