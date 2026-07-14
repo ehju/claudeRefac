@@ -171,6 +171,126 @@ int main()
 
 #else
 
+static void printStepPrompt(int step)
+{
+    if (step == CarType_Q)
+    {
+        printf(CLEAR_SCREEN);
+
+        printf("        ______________\n");
+        printf("       /|            | \n");
+        printf("  ____/_|_____________|____\n");
+        printf(" |                      O  |\n");
+        printf(" '-(@)----------------(@)--'\n");
+        printf("===============================\n");
+        printf("어떤 차량 타입을 선택할까요?\n");
+        printf("1. Sedan\n");
+        printf("2. SUV\n");
+        printf("3. Truck\n");
+    }
+    else if (step == Engine_Q)
+    {
+        printf(CLEAR_SCREEN);
+        printf("어떤 엔진을 탑재할까요?\n");
+        printf("0. 뒤로가기\n");
+        printf("1. GM\n");
+        printf("2. TOYOTA\n");
+        printf("3. WIA\n");
+        printf("4. 고장난 엔진\n");
+    }
+    else if (step == brakeSystem_Q)
+    {
+        printf(CLEAR_SCREEN);
+        printf("어떤 제동장치를 선택할까요?\n");
+        printf("0. 뒤로가기\n");
+        printf("1. MANDO\n");
+        printf("2. CONTINENTAL\n");
+        printf("3. BOSCH\n");
+    }
+    else if (step == SteeringSystem_Q)
+    {
+        printf(CLEAR_SCREEN);
+        printf("어떤 조향장치를 선택할까요?\n");
+        printf("0. 뒤로가기\n");
+        printf("1. BOSCH\n");
+        printf("2. MOBIS\n");
+    }
+    else if (step == Run_Test)
+    {
+        printf(CLEAR_SCREEN);
+        printf("멋진 차량이 완성되었습니다.\n");
+        printf("어떤 동작을 할까요?\n");
+        printf("0. 처음 화면으로 돌아가기\n");
+        printf("1. RUN\n");
+        printf("2. Test\n");
+    }
+}
+
+enum class InputResult
+{
+    Exit,
+    NotANumber,
+    Ok
+};
+
+// stdin에서 한 줄을 읽어 숫자로 파싱한다. 출력은 하지 않는 순수 파싱 함수이며,
+// 결과에 따른 메시지 출력은 호출자(main)가 담당한다.
+static InputResult readAnswer(char* buf, size_t bufSize, int* answerOut)
+{
+    fgets(buf, (int)bufSize, stdin);
+
+    // 엔터 개행문자 제거
+    char* context = nullptr;
+    strtok_s(buf, "\r", &context);
+    strtok_s(buf, "\n", &context);
+
+    if (!strcmp(buf, "exit"))
+    {
+        return InputResult::Exit;
+    }
+
+    // 숫자로 된 대답인지 확인
+    char* checkNumber;
+    int answer = strtol(buf, &checkNumber, 10); // 문자열을 10진수로 변환
+
+    // 입력받은 문자가 숫자가 아니라면
+    if (*checkNumber != '\0')
+    {
+        return InputResult::NotANumber;
+    }
+
+    *answerOut = answer;
+    return InputResult::Ok;
+}
+
+struct StepRange
+{
+    int step;
+    int min;
+    int max;
+    const char* errorMessage;
+};
+
+static const StepRange STEP_RANGES[] = {
+    { CarType_Q,        SEDAN, TRUCK,         "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능" },
+    { Engine_Q,         0,     BROKEN_ENGINE, "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능" },
+    { brakeSystem_Q,    0,     BOSCH_B,       "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능" },
+    { SteeringSystem_Q, 0,     MOBIS,         "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능" },
+    { Run_Test,         0,     2,             "ERROR :: Run 또는 Test 중 하나를 선택 필요" },
+};
+
+static bool isAnswerInRange(int step, int answer, const char** errorMessageOut)
+{
+    for (const StepRange& range : STEP_RANGES)
+    {
+        if (range.step != step)
+            continue;
+        *errorMessageOut = range.errorMessage;
+        return answer >= range.min && answer <= range.max;
+    }
+    return true;
+}
+
 int main()
 {
     char buf[100];
@@ -178,117 +298,30 @@ int main()
 
     while (1)
     {
-
-        if (step == CarType_Q)
-        {
-            printf(CLEAR_SCREEN);
-
-            printf("        ______________\n");
-            printf("       /|            | \n");
-            printf("  ____/_|_____________|____\n");
-            printf(" |                      O  |\n");
-            printf(" '-(@)----------------(@)--'\n");
-            printf("===============================\n");
-            printf("어떤 차량 타입을 선택할까요?\n");
-            printf("1. Sedan\n");
-            printf("2. SUV\n");
-            printf("3. Truck\n");
-        }
-        else if (step == Engine_Q)
-        {
-            printf(CLEAR_SCREEN);
-            printf("어떤 엔진을 탑재할까요?\n");
-            printf("0. 뒤로가기\n");
-            printf("1. GM\n");
-            printf("2. TOYOTA\n");
-            printf("3. WIA\n");
-            printf("4. 고장난 엔진\n");
-        }
-        else if (step == brakeSystem_Q)
-        {
-            printf(CLEAR_SCREEN);
-            printf("어떤 제동장치를 선택할까요?\n");
-            printf("0. 뒤로가기\n");
-            printf("1. MANDO\n");
-            printf("2. CONTINENTAL\n");
-            printf("3. BOSCH\n");
-        }
-        else if (step == SteeringSystem_Q)
-        {
-            printf(CLEAR_SCREEN);
-            printf("어떤 조향장치를 선택할까요?\n");
-            printf("0. 뒤로가기\n");
-            printf("1. BOSCH\n");
-            printf("2. MOBIS\n");
-        }
-        else if (step == Run_Test)
-        {
-            printf(CLEAR_SCREEN);
-            printf("멋진 차량이 완성되었습니다.\n");
-            printf("어떤 동작을 할까요?\n");
-            printf("0. 처음 화면으로 돌아가기\n");
-            printf("1. RUN\n");
-            printf("2. Test\n");
-        }
+        printStepPrompt(step);
         printf("===============================\n");
 
         printf("INPUT > ");
-        fgets(buf, sizeof(buf), stdin);
+        int answer = 0;
+        InputResult result = readAnswer(buf, sizeof(buf), &answer);
 
-        // 엔터 개행문자 제거
-        char* context = nullptr;
-        strtok_s(buf, "\r", &context);
-        strtok_s(buf, "\n", &context);
-
-        if (!strcmp(buf, "exit"))
+        if (result == InputResult::Exit)
         {
             printf("바이바이\n");
             break;
         }
 
-        // 숫자로 된 대답인지 확인
-        char* checkNumber;
-        int answer = strtol(buf, &checkNumber, 10); // 문자열을 10진수로 변환
-
-        // 입력받은 문자가 숫자가 아니라면
-        if (*checkNumber != '\0')
+        if (result == InputResult::NotANumber)
         {
             printf("ERROR :: 숫자만 입력 가능\n");
             delay(800);
             continue;
         }
 
-        if (step == CarType_Q && !(answer >= SEDAN && answer <= TRUCK))
+        const char* rangeError = nullptr;
+        if (!isAnswerInRange(step, answer, &rangeError))
         {
-            printf("ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == Engine_Q && !(answer >= 0 && answer <= BROKEN_ENGINE))
-        {
-            printf("ERROR :: 엔진은 1 ~ 4 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == brakeSystem_Q && !(answer >= 0 && answer <= BOSCH_B))
-        {
-            printf("ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == SteeringSystem_Q && !(answer >= 0 && answer <= MOBIS))
-        {
-            printf("ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능\n");
-            delay(800);
-            continue;
-        }
-
-        if (step == Run_Test && !(answer >= 0 && answer <= 2))
-        {
-            printf("ERROR :: Run 또는 Test 중 하나를 선택 필요\n");
+            printf("%s\n", rangeError);
             delay(800);
             continue;
         }
